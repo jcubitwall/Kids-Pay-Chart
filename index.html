@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Payday Chart">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Kids' Payday Chart Editor</title>
+<style>
+  :root{
+    --ink:#2b2b2b; --soft:#6b6b6b; --line:#e3e0d8;
+    --panel:#ffffff; --bg:#f6f3ec; --accent:#c0392b;
+    --green:#2e9e4f; --amber:#e0a217; --red:#cc3b3b;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.45;
+  }
+  header.app{
+    padding:22px 24px 18px; border-bottom:2px solid var(--ink);
+    display:flex; align-items:baseline; gap:14px; flex-wrap:wrap;
+  }
+  header.app h1{font-size:22px; margin:0; letter-spacing:-0.01em;}
+  header.app p{margin:0; color:var(--soft); font-size:13px;}
+  .wrap{max-width:1080px; margin:0 auto; padding:20px 16px 80px;}
+  .hint{
+    background:#fff; border:1px solid var(--line); border-left:4px solid var(--accent);
+    padding:12px 14px; border-radius:8px; font-size:13.5px; color:#444; margin-bottom:20px;
+  }
+  .kid{
+    background:var(--panel); border:1px solid var(--line); border-radius:12px;
+    margin-bottom:18px; overflow:hidden;
+  }
+  .kid-head{
+    display:flex; align-items:center; gap:12px; padding:14px 16px;
+    border-bottom:1px solid var(--line); flex-wrap:wrap;
+  }
+  .swatch{width:22px; height:22px; border-radius:6px; border:1px solid rgba(0,0,0,.15); cursor:pointer; padding:0;}
+  .kid-head input.name{
+    font-size:18px; font-weight:700; border:1px solid transparent; background:transparent;
+    padding:4px 6px; border-radius:6px; min-width:120px; color:var(--ink);
+  }
+  .kid-head input.name:focus{border-color:var(--line); background:#fafafa; outline:none;}
+  .kid-head .field{display:flex; align-items:center; gap:5px; font-size:13px; color:var(--soft);}
+  .kid-head .field input{width:54px; padding:4px 6px; border:1px solid var(--line); border-radius:6px; font-size:13px;}
+  .kid-head .total-state{font-size:12.5px; padding:3px 9px; border-radius:20px; font-weight:600;}
+  .ok{background:#e7f6ec; color:#1f7a3a;}
+  .off{background:#fdecec; color:#b32d2d;}
+  .btn{
+    border:1px solid var(--line); background:#fff; border-radius:8px; padding:7px 12px;
+    font-size:13px; cursor:pointer; color:var(--ink); font-weight:500;
+  }
+  .btn:hover{background:#f3f0e8;}
+  .btn.ghost{border-style:dashed; color:var(--soft);}
+  .btn.danger{border-color:#e7baba; color:#b32d2d;}
+  .btn.danger:hover{background:#fdeeee;}
+  .btn.primary{background:var(--ink); color:#fff; border-color:var(--ink);}
+  .btn.primary:hover{background:#000;}
+  table.tasks{width:100%; border-collapse:collapse; font-size:13.5px;}
+  table.tasks th{
+    text-align:left; font-size:11px; letter-spacing:.04em; text-transform:uppercase;
+    color:var(--soft); font-weight:600; padding:10px 8px 6px; border-bottom:1px solid var(--line);
+  }
+  table.tasks td{padding:6px 8px; border-bottom:1px solid #f0ede5; vertical-align:middle;}
+  table.tasks input[type=text]{width:100%; padding:6px 8px; border:1px solid var(--line); border-radius:6px; font-size:13.5px;}
+  table.tasks input.wage{width:64px; padding:6px 6px; border:1px solid var(--line); border-radius:6px; font-size:13.5px;}
+  select{padding:6px 6px; border:1px solid var(--line); border-radius:6px; font-size:13px; background:#fff;}
+  .days{display:flex; gap:3px;}
+  .days button{
+    width:26px; height:26px; border-radius:6px; border:1px solid var(--line); background:#fff;
+    font-size:10.5px; cursor:pointer; color:var(--soft); font-weight:600; padding:0;
+  }
+  .days button.on{background:var(--ink); color:#fff; border-color:var(--ink);}
+  .days.locked{opacity:.4; pointer-events:none;}
+  .rowtools{display:flex; gap:4px;}
+  .iconbtn{border:none; background:transparent; cursor:pointer; font-size:15px; color:var(--soft); padding:4px 6px; border-radius:6px;}
+  .iconbtn:hover{background:#f3f0e8; color:var(--ink);}
+  .kid-foot{padding:10px 16px 14px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
+  .laundry-note{font-size:12px; color:var(--soft); font-style:italic;}
+  .actionbar{
+    position:sticky; bottom:0; background:#f6f3ec;
+    border-top:1px solid var(--line); padding:12px 16px; display:flex; gap:10px;
+    justify-content:center; flex-wrap:wrap;
+  }
+  .actionbar .btn{padding:10px 18px; font-size:14px;}
+  @media(max-width:680px){
+    table.tasks thead{display:none;}
+    table.tasks, table.tasks tbody, table.tasks tr, table.tasks td{display:block; width:100%;}
+    table.tasks tr{padding:8px 0; border-bottom:1px solid var(--line);}
+    table.tasks td{border:none; padding:4px 8px;}
+    .days{flex-wrap:wrap;}
+  }
+</style>
+</head>
+<body>
+<header class="app">
+  <h1>Kids' Payday Chart Editor</h1>
+  <p>Edit names, tasks, days and wages — then print one page per child.</p>
+</header>
+
+<div class="wrap">
+  <div class="hint">
+    Set each task's <strong>weekly value</strong> — the chart splits it into a daily rate for you.
+    Tap the day letters to choose which days a task is required. Each child's task values should add up
+    to their weekly total (the badge turns green when they match).
+  </div>
+
+  <div id="kids"></div>
+
+  <button class="btn ghost" id="addKid" style="width:100%; padding:12px;">+ Add another child</button>
+</div>
+
+<div class="actionbar">
+  <button class="btn" id="resetBtn">Clear all</button>
+  <button class="btn primary" id="printBtn">Preview &amp; print</button>
+</div>
+
+<!-- Full-screen preview (works on iPhone/iPad Safari) -->
+<div id="preview" style="display:none;">
+  <div class="pv-bar">
+    <button class="btn" id="pvClose">‹ Back to editing</button>
+    <span class="pv-hint">Tap <strong>Print</strong>. In the print screen, turn on <strong>Landscape</strong> for the biggest size, then AirPrint or use Share → “Save to Files”.</span>
+    <button class="btn primary" id="pvPrint">Print</button>
+  </div>
+  <div id="previewPages"></div>
+</div>
+
+<style>
+  #preview{
+    position:fixed; inset:0; z-index:999; background:#3a3a3a;
+    flex-direction:column; overflow:auto; -webkit-overflow-scrolling:touch;
+  }
+  #preview .pv-bar{
+    position:sticky; top:0; background:#1f1f1f; color:#fff; display:flex; align-items:center;
+    gap:12px; padding:10px 14px; flex-wrap:wrap; justify-content:space-between;
+  }
+  #preview .pv-bar .pv-hint{font-size:12px; color:#cfcfcf; flex:1; min-width:160px;}
+  #preview .pv-bar .btn{background:#fff; color:#1f1f1f; border-color:#fff;}
+  #preview .pv-bar .btn.primary{background:#2e9e4f; color:#fff; border-color:#2e9e4f; font-weight:700;}
+  #preview .pv-bar .btn.primary:hover{background:#268a44;}
+  #previewPages{padding:16px; display:flex; flex-direction:column; gap:16px; align-items:center;}
+  #previewPages .pvpage{
+    background:#fff; width:100%; max-width:1000px; box-shadow:0 4px 18px rgba(0,0,0,.4); border-radius:4px;
+  }
+  #previewPages .pvpage svg{width:100%; height:auto; display:block;}
+</style>
+
+<style media="print">
+  @page{ margin:0.3in; }
+  body > *{ display:none !important; }
+  #preview{ display:block !important; position:static !important; background:#fff !important; overflow:visible !important; }
+  #preview .pv-bar{ display:none !important; }
+  #previewPages{ padding:0 !important; gap:0 !important; }
+  #previewPages .pvpage{
+    box-shadow:none !important; border-radius:0 !important;
+    width:auto !important; max-width:none !important;
+    page-break-after:always; break-after:page; text-align:center;
+  }
+  /* Fixed physical size that fits a PORTRAIT page (iOS print default).
+     8in wide x ~6.2in tall fits inside portrait's ~8in x 10.5in printable area,
+     and also fits landscape. So it stays on one page no matter the orientation. */
+  #previewPages .pvpage svg{
+    width:8in !important;
+    height:auto !important;
+    display:inline-block;
+  }
+  #previewPages .pvpage:last-child{ page-break-after:auto; break-after:auto; }
+</style>
+
+<script>
+function fitForPrint(){
+  document.querySelectorAll('#previewPages .pvpage svg').forEach(svg=>{
+    svg.removeAttribute('width');
+    svg.removeAttribute('height');
+    svg.style.width='8in';
+    svg.style.height='auto';
+  });
+}
+</script>
+
+<script>
+/* ---------------- data model ---------------- */
+const DAYS = ["MON","TUE","WED","THU","FRI","SAT","SUN"];   // index 0..6
+const ICONS = ["paw","egg","sock","vacuum","bed","dish","cup","chute","star"];
+const COLORS = [
+  ["Red","#c0392b"],["Blue","#2f6fb0"],["Green","#2e9e4f"],
+  ["Orange","#e87722"],["Purple","#7d4fb0"],["Teal","#179c9c"],
+  ["Pink","#d6589a"],["Navy","#1f3a5f"]
+];
+
+function exampleData(){
+  return [
+    {name:"", short:"", total:5, theme:"#2f6fb0", tasks:[]},
+  ];
+}
+
+let kids = loadState() || exampleData();
+
+const STORE_KEY = 'paydayChartData_v1';
+function saveState(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(kids)); }catch(e){}
+}
+function loadState(){
+  try{
+    const raw = localStorage.getItem('paydayChartData_v1');
+    if(!raw) return null;
+    const data = JSON.parse(raw);
+    if(Array.isArray(data) && data.length) return data;
+  }catch(e){}
+  return null;
+}
+
+/* ---------------- editor UI ---------------- */
+const kidsEl = document.getElementById('kids');
+
+function shortFromName(n){ return (n||"").trim().split(/\s+/)[0].slice(0,4) || "Kid"; }
+
+/* auto-pick a printed-chart icon from the task name (editor stays icon-free) */
+function iconFor(name){
+  const n=(name||"").toLowerCase();
+  if(/egg/.test(n)) return "egg";
+  if(/laundry|fold|sock|clothes.*(fold|wash)/.test(n)) return "sock";
+  if(/chute|hamper|clothes/.test(n)) return "chute";
+  if(/vacuum|sweep|floor|stairs/.test(n)) return "vacuum";
+  if(/bed|room|tidy|toys/.test(n)) return "bed";
+  if(/coffee|cup|mug/.test(n)) return "cup";
+  if(/dish|plate|wash|kitchen/.test(n)) return "dish";
+  if(/feed|pet|dog|cat|bella|animal|paw/.test(n)) return "paw";
+  return "star";
+}
+
+function render(){
+  kidsEl.innerHTML = "";
+  kids.forEach((kid, ki)=>{
+    const sum = kid.tasks.reduce((a,t)=>a + (parseFloat(t.value)||0), 0);
+    const matches = Math.abs(sum - (parseFloat(kid.total)||0)) < 0.005;
+
+    const card = document.createElement('div');
+    card.className = 'kid';
+
+    // head
+    const head = document.createElement('div');
+    head.className = 'kid-head';
+    head.innerHTML = `
+      <button class="swatch" title="Change color" style="background:${kid.theme}"></button>
+      <input class="name" value="${escapeAttr(kid.name)}" placeholder="Child's name">
+      <div class="field">Short <input class="short" value="${escapeAttr(kid.short)}" maxlength="5"></div>
+      <div class="field">Weekly total $ <input class="total" value="${kid.total}" inputmode="decimal"></div>
+      <span class="total-state ${matches?'ok':'off'}">${matches?'adds up ✓':'tasks = $'+sum.toFixed(2)}</span>
+      <span style="flex:1"></span>
+      <button class="btn danger removeKid">Remove child</button>
+    `;
+    card.appendChild(head);
+
+    // color picker (hidden select)
+    const sw = head.querySelector('.swatch');
+    sw.addEventListener('click', ()=>{
+      const sel = document.createElement('select');
+      COLORS.forEach(([nm,hex])=>{ const o=document.createElement('option'); o.value=hex; o.textContent=nm; if(hex===kid.theme)o.selected=true; sel.appendChild(o); });
+      sel.style.position='absolute';
+      sw.replaceWith(sel); sel.focus();
+      sel.addEventListener('change', ()=>{ kid.theme=sel.value; render(); });
+      sel.addEventListener('blur', ()=>render());
+    });
+    head.querySelector('.name').addEventListener('input', e=>{ kid.name=e.target.value; saveState(); });
+    head.querySelector('.name').addEventListener('blur', e=>{ if(!kid.short.trim()){kid.short=shortFromName(kid.name);} render(); });
+    head.querySelector('.short').addEventListener('input', e=>{ kid.short=e.target.value; saveState(); });
+    head.querySelector('.total').addEventListener('input', e=>{ kid.total=e.target.value; saveState(); });
+    head.querySelector('.total').addEventListener('blur', render);
+    head.querySelector('.removeKid').addEventListener('click', ()=>{
+      if(kids.length<=1){ alert("Keep at least one child."); return; }
+      if(confirm(`Remove ${kid.name}?`)){ kids.splice(ki,1); render(); }
+    });
+
+    // table
+    const table = document.createElement('table');
+    table.className='tasks';
+    table.innerHTML = `<thead><tr>
+      <th>Task</th><th style="width:80px">$ / week</th>
+      <th style="width:230px">Days</th><th style="width:60px"></th>
+    </tr></thead><tbody></tbody>`;
+    const tb = table.querySelector('tbody');
+
+    kid.tasks.forEach((t, ti)=>{
+      const tr = document.createElement('tr');
+      const DAYLTR = ["M","T","W","T","F","Sa","Su"];
+      const dayBtns = DAYS.map((d,di)=>`<button data-d="${di}" class="${t.days.includes(di)?'on':''}">${DAYLTR[di]}</button>`).join('');
+      tr.innerHTML = `
+        <td><input type="text" class="tname" value="${escapeAttr(t.name)}" placeholder="Task name"></td>
+        <td><input type="text" class="wage" value="${t.value}" inputmode="decimal"></td>
+        <td><div class="days">${dayBtns}</div></td>
+        <td><div class="rowtools">
+          <button class="iconbtn up" title="Move up">▲</button>
+          <button class="iconbtn del" title="Delete">✕</button>
+        </div></td>`;
+      tb.appendChild(tr);
+
+      tr.querySelector('.tname').addEventListener('input', e=>{ t.name=e.target.value; saveState(); });
+      tr.querySelector('.wage').addEventListener('input', e=>{ t.value=e.target.value; saveState(); });
+      tr.querySelector('.wage').addEventListener('blur', render);
+      tr.querySelectorAll('.days button').forEach(b=>{
+        b.addEventListener('click', ()=>{
+          const di=+b.dataset.d;
+          if(t.days.includes(di)) t.days=t.days.filter(x=>x!==di);
+          else t.days=[...t.days,di].sort();
+          render();
+        });
+      });
+      tr.querySelector('.del').addEventListener('click', ()=>{ kid.tasks.splice(ti,1); render(); });
+      tr.querySelector('.up').addEventListener('click', ()=>{
+        if(ti>0){ [kid.tasks[ti-1],kid.tasks[ti]]=[kid.tasks[ti],kid.tasks[ti-1]]; render(); }
+      });
+    });
+    card.appendChild(table);
+
+    const foot = document.createElement('div');
+    foot.className='kid-foot';
+    foot.innerHTML = `<button class="btn ghost addTask">+ Add task</button>
+      <span class="laundry-note">Tip: give the higher-effort jobs a bigger share.</span>`;
+    foot.querySelector('.addTask').addEventListener('click', ()=>{
+      kid.tasks.push({name:"New task", value:0.5, days:[4]});
+      render();
+    });
+    card.appendChild(foot);
+
+    kidsEl.appendChild(card);
+  });
+  saveState();
+}
+
+function escapeAttr(s){ return (s||"").replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+
+document.getElementById('addKid').addEventListener('click', ()=>{
+  kids.push({name:"New child", short:"Kid", total:6, theme:COLORS[kids.length%COLORS.length][1],
+    tasks:[{name:"New task", value:6, days:[4]}]});
+  render();
+});
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  if(confirm("Clear everything and start over?")){ kids=exampleData(); render(); }
+});
+
+/* ---------------- chart rendering for print (SVG, matches PDF) ---------------- */
+function lighten(hex, amt){
+  const n=parseInt(hex.slice(1),16); let r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+  r=Math.round(r+(255-r)*amt); g=Math.round(g+(255-g)*amt); b=Math.round(b+(255-b)*amt);
+  return `rgb(${r},${g},${b})`;
+}
+function starPath(cx,cy,r){
+  let p=""; for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5; const rad=i%2===0?r:r*0.42;
+    const x=cx+rad*Math.cos(a), y=cy-rad*Math.sin(a); p+=(i===0?"M":"L")+x.toFixed(1)+","+y.toFixed(1);}
+  return p+"Z";
+}
+function face(cx,cy,r,kind,col,faded){
+  const c=faded?"#e6e6e6":col;
+  let s=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" stroke="${c}" stroke-width="1"/>`;
+  s+=`<circle cx="${cx-r*0.38}" cy="${cy-r*0.30}" r="${r*0.11}" fill="${c}"/>`;
+  s+=`<circle cx="${cx+r*0.38}" cy="${cy-r*0.30}" r="${r*0.11}" fill="${c}"/>`;
+  if(kind==="smile") s+=`<path d="M${cx-r*0.5},${cy+r*0.12} Q${cx},${cy+r*0.6} ${cx+r*0.5},${cy+r*0.12}" fill="none" stroke="${c}" stroke-width="1.1"/>`;
+  else if(kind==="neutral") s+=`<line x1="${cx-r*0.42}" y1="${cy+r*0.28}" x2="${cx+r*0.42}" y2="${cy+r*0.28}" stroke="${c}" stroke-width="1.1"/>`;
+  else s+=`<path d="M${cx-r*0.5},${cy+r*0.45} Q${cx},${cy-r*0.1} ${cx+r*0.5},${cy+r*0.45}" fill="none" stroke="${c}" stroke-width="1.1"/>`;
+  return s;
+}
+function iconSVG(name,cx,cy,r,col){
+  const L=(x1,y1,x2,y2,w)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${w||1.5}"/>`;
+  switch(name){
+    case "paw": return `<circle cx="${cx}" cy="${cy+0.15*r}" r="${0.55*r}" fill="${col}"/>`+
+      [[-0.55,-0.5],[-0.18,-0.82],[0.18,-0.82],[0.55,-0.5]].map(([dx,dy])=>`<circle cx="${cx+dx*r}" cy="${cy+dy*r}" r="${0.22*r}" fill="${col}"/>`).join("");
+    case "egg": return `<ellipse cx="${cx}" cy="${cy}" rx="${0.5*r}" ry="${0.7*r}" fill="${col}"/>`;
+    case "sock": return `<path d="M${cx-0.25*r},${cy-0.8*r} L${cx+0.12*r},${cy-0.8*r} L${cx+0.12*r},${cy+0.2*r} L${cx+0.7*r},${cy+0.55*r} L${cx+0.5*r},${cy+0.85*r} L${cx-0.25*r},${cy+0.45*r} Z" fill="${col}"/>`;
+    case "vacuum": return L(cx-0.35*r,cy+0.5*r,cx-0.35*r,cy-0.7*r,2)+L(cx-0.35*r,cy-0.7*r,cx+0.35*r,cy-0.7*r,2)+`<rect x="${cx-0.6*r}" y="${cy+0.47*r}" width="${0.95*r}" height="${0.38*r}" fill="${col}"/>`;
+    case "bed": return `<rect x="${cx-0.7*r}" y="${cy+0.18*r}" width="${1.4*r}" height="${0.32*r}" fill="${col}"/>`+L(cx-0.7*r,cy-0.5*r,cx-0.7*r,cy+0.18*r,2)+`<rect x="${cx-0.55*r}" y="${cy-0.17*r}" width="${0.6*r}" height="${0.32*r}" rx="3" fill="none" stroke="${col}" stroke-width="1.4"/>`;
+    case "dish": return `<circle cx="${cx}" cy="${cy}" r="${0.7*r}" fill="none" stroke="${col}" stroke-width="1.5"/><circle cx="${cx}" cy="${cy}" r="${0.4*r}" fill="none" stroke="${col}" stroke-width="1.5"/>`;
+    case "cup": return `<rect x="${cx-0.45*r}" y="${cy-0.5*r}" width="${0.8*r}" height="${0.9*r}" fill="none" stroke="${col}" stroke-width="1.5"/><ellipse cx="${cx+0.55*r}" cy="${cy}" rx="${0.22*r}" ry="${0.28*r}" fill="none" stroke="${col}" stroke-width="1.5"/>`;
+    case "chute": return `<rect x="${cx-0.5*r}" y="${cy-0.7*r}" width="${1.0*r}" height="${1.4*r}" fill="none" stroke="${col}" stroke-width="1.5"/>`+L(cx-0.3*r,cy-0.2*r,cx+0.3*r,cy-0.2*r,2);
+    case "star": return `<path d="${starPath(cx,cy,0.8*r)}" fill="${col}" stroke="${col}"/>`;
+    default: return `<circle cx="${cx}" cy="${cy}" r="${0.5*r}" fill="none" stroke="${col}" stroke-width="1.5"/>`;
+  }
+}
+
+function chartSVG(kid){
+  // page in points: US Letter landscape 792 x 612
+  const W=792,H=612,m=32;
+  const theme=kid.theme, tLT=lighten(theme,0.85), tMD=lighten(theme,0.5);
+  const xTask=m, taskW=150, xRate=xTask+taskW, rateW=54, xDays=xRate+rateW;
+  const nDays=DAYS.length;
+  const daysW=W-m-xDays, dayW=daysW/nDays;
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Helvetica,Arial,sans-serif">`;
+  s+=`<rect width="${W}" height="${H}" fill="#fff"/>`;
+  // banner
+  s+=`<rect x="0" y="0" width="${W}" height="58" fill="${theme}"/>`;
+  s+=`<text x="${m}" y="38" fill="#fff" font-size="22" font-weight="700">${escapeXML(kid.name)}'s Payday Chart</text>`;
+  for(let i=0;i<6;i++) s+=`<path d="${starPath(m+352+i*29,22,7)}" fill="#fff"/>`;
+  s+=`<text x="${W-m}" y="26" fill="#fff" font-size="12" font-weight="700" text-anchor="end">Full Friday Payout: $${(parseFloat(kid.total)||0).toFixed(2)}</text>`;
+  s+=`<text x="${W-m}" y="44" fill="#fff" font-size="9" font-style="italic" text-anchor="end">Week of: ______________  |  Paid Friday</text>`;
+  // progress track
+  const pty=78;
+  s+=`<text x="${m}" y="${pty+3}" font-size="9" font-weight="700" fill="#333">MY WEEK:</text>`;
+  const tx0=m+60, tsp=(W-m-tx0)/10;
+  for(let i=0;i<10;i++) s+=`<path d="${starPath(tx0+tsp*(i+0.5),pty,6)}" fill="#fff" stroke="${theme}" stroke-width="1.1"/>`;
+  s+=`<text x="${W-m}" y="${pty-9}" font-size="7.5" font-style="italic" fill="${theme}" text-anchor="end">color a star each day you finish all your jobs!</text>`;
+  // header row
+  const top=H-500, hy=top-2;
+  s+=`<text x="${xTask+3}" y="${hy+4}" font-size="9" font-weight="700" fill="#333">TASK</text>`;
+  s+=face(xRate+rateW*0.27,hy,6,"smile","#2e9e4f",false);
+  s+=face(xRate+rateW*0.73,hy,6,"neutral","#e0a217",false);
+  DAYS.forEach((d,i)=>{ s+=`<text x="${xDays+dayW*(i+0.5)}" y="${hy+4}" font-size="9" font-weight="700" fill="${theme}" text-anchor="middle">${d}</text>`; });
+  for(let i=0;i<nDays;i++){ const cxl=xDays+dayW*i;
+    s+=`<text x="${cxl+dayW*0.30}" y="${hy+15}" font-size="6.5" font-weight="700" fill="${tMD}" text-anchor="middle">${escapeXML(kid.short)}</text>`;
+    s+=`<text x="${cxl+dayW*0.70}" y="${hy+15}" font-size="6.5" font-weight="700" fill="${tMD}" text-anchor="middle">Parent</text>`;
+  }
+  s+=`<line x1="${m}" y1="${top+18}" x2="${W-m}" y2="${top+18}" stroke="${theme}" stroke-width="1.2"/>`;
+  // rows
+  const baseRowH=41; let y=top+18;
+  const taskTextX=xTask+22, taskMaxW=(xRate-3)-taskTextX, taskFont=8;
+  kid.tasks.forEach((t,ri)=>{
+    const nOpen = (t.days.length||1);
+    const full=(parseFloat(t.value)||0)/nOpen, half=full/2;
+    const lines=wrapText(t.name, taskFont, taskMaxW);
+    const lineH=9.5;
+    const rowH=Math.max(baseRowH, 18 + lines.length*lineH + 18);  // room for text + faces
+    const yTop=y, yBot=y+rowH, cy=y+rowH/2;
+    if(ri%2===0) s+=`<rect x="${m}" y="${yTop}" width="${W-2*m}" height="${rowH}" fill="${tLT}"/>`;
+    s+=iconSVG(iconFor(t.name), xTask+10, cy, 8, theme);
+    // task text, vertically centered as a block
+    const blockTop = cy - ((lines.length-1)*lineH)/2 + 3;
+    lines.forEach((ln,li)=>{
+      s+=`<text x="${taskTextX}" y="${blockTop + li*lineH}" font-size="${taskFont}" fill="#333">${escapeXML(ln)}</text>`;
+    });
+    s+=`<text x="${xRate+rateW*0.27}" y="${cy+3}" font-size="9" font-weight="700" fill="#2e9e4f" text-anchor="middle">$${full.toFixed(2)}</text>`;
+    s+=`<text x="${xRate+rateW*0.73}" y="${cy+3}" font-size="9" font-weight="700" fill="#e0a217" text-anchor="middle">$${half.toFixed(2)}</text>`;
+    for(let i=0;i<=nDays;i++) s+=`<line x1="${xDays+dayW*i}" y1="${yTop}" x2="${xDays+dayW*i}" y2="${yBot}" stroke="${tMD}" stroke-width="0.4"/>`;
+    const cell=(cxl)=>{
+      const sx=cxl+dayW*0.30, px=cxl+dayW*0.70, sb=cy-5;
+      let o=`<path d="${starPath(sx,sb,6.5)}" fill="#fff" stroke="${theme}" stroke-width="1.1"/>`;
+      o+=`<rect x="${px-4.7}" y="${sb-4.7}" width="9.4" height="9.4" fill="#fff" stroke="#888" stroke-width="0.9"/>`;
+      const fcy=cy+10, g=dayW/4;
+      o+=face(cxl+g*1,fcy,5.2,"smile","#2e9e4f",false);
+      o+=face(cxl+g*2,fcy,5.2,"neutral","#e0a217",false);
+      o+=face(cxl+g*3,fcy,5.2,"frown","#cc3b3b",false);
+      return o;
+    };
+    for(let i=0;i<nDays;i++){ const cxl=xDays+dayW*i;
+      if(t.days.includes(i)){ s+=cell(cxl); }
+      else { s+=`<rect x="${cxl}" y="${yTop}" width="${dayW}" height="${rowH}" fill="#e6e6e6"/>`; }
+    }
+    s+=`<line x1="${m}" y1="${yBot}" x2="${W-m}" y2="${yBot}" stroke="${tMD}" stroke-width="0.4"/>`;
+    y=yBot;
+  });
+  // pay line
+  const ty=y+20;
+  s+=`<text x="${xDays-10}" y="${ty}" font-size="13" font-weight="700" fill="${theme}" text-anchor="end">THIS WEEK'S PAY:</text>`;
+  s+=`<text x="${xDays}" y="${ty}" font-size="13" font-weight="700" fill="${theme}">$ ____________</text>`;
+  // footer
+  const fy=ty+22;
+  s+=`<rect x="${m}" y="${fy-12}" width="${W-2*m}" height="29" rx="4" fill="${theme}"/>`;
+  s+=`<text x="${m+8}" y="${fy+1}" font-size="8.5" fill="#fff">Color a STAR + check the Parent box each day a job is done.  Parent circles a face:  smile = full pay  |  neutral = half pay  |  frown = no pay.</text>`;
+  s+=`<text x="${m+8}" y="${fy+12}" font-size="8" font-style="italic" fill="#fff">Greyed boxes = no job that day.   Tap the day letters in the editor to set which days each job runs.</text>`;
+  // merit / demerit
+  const bTop=fy+24, bBot=H-m, bh=bBot-bTop, gap=14, bw=(W-2*m-gap)/2;
+  s+=`<rect x="${m}" y="${bTop}" width="${bw}" height="${bh}" rx="6" fill="${lighten('#2e9e4f',0.92)}" stroke="#2e9e4f" stroke-width="1.4"/>`;
+  s+=`<path d="${starPath(m+13,bTop+12,6.5)}" fill="#2e9e4f"/>`;
+  s+=`<text x="${m+24}" y="${bTop+15}" font-size="10" font-weight="700" fill="#2e9e4f">BONUS / MERIT NOTE</text>`;
+  s+=`<text x="${m+bw-6}" y="${bTop+15}" font-size="10" font-weight="700" fill="#2e9e4f" text-anchor="end">+ $ ________</text>`;
+  const nl=Math.max(1,Math.floor((bh-22)/19));
+  for(let i=0;i<nl;i++){const ly=bTop+30+i*19; if(ly<bBot-4){ s+=`<line x1="${m+8}" y1="${ly}" x2="${m+bw-8}" y2="${ly}" stroke="${lighten('#2e9e4f',0.5)}" stroke-width="0.5"/>`; }}
+  const dx=m+bw+gap;
+  s+=`<rect x="${dx}" y="${bTop}" width="${bw}" height="${bh}" rx="6" fill="${lighten('#cc3b3b',0.92)}" stroke="#cc3b3b" stroke-width="1.4"/>`;
+  s+=`<text x="${dx+9}" y="${bTop+15}" font-size="10" font-weight="700" fill="#cc3b3b">DEMERIT NOTE</text>`;
+  s+=`<text x="${dx+bw-6}" y="${bTop+15}" font-size="10" font-weight="700" fill="#cc3b3b" text-anchor="end">- $ ________</text>`;
+  for(let i=0;i<nl;i++){const ly=bTop+30+i*19; if(ly<bBot-4){ s+=`<line x1="${dx+8}" y1="${ly}" x2="${dx+bw-8}" y2="${ly}" stroke="${lighten('#cc3b3b',0.5)}" stroke-width="0.5"/>`; }}
+  s+=`</svg>`;
+  return s;
+}
+function escapeXML(s){ return (s||"").replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* wrap text to a max pixel width at a given font size (approx via canvas measure) */
+let _measCtx=null;
+function measure(txt, fontPx){
+  if(!_measCtx){ _measCtx=document.createElement('canvas').getContext('2d'); }
+  _measCtx.font = fontPx+"px Helvetica, Arial, sans-serif";
+  return _measCtx.measureText(txt).width;
+}
+function wrapText(txt, fontPx, maxW){
+  const words=(txt||"").split(/\s+/).filter(Boolean);
+  if(!words.length) return [""];
+  const lines=[]; let cur=words[0];
+  for(let i=1;i<words.length;i++){
+    const test=cur+" "+words[i];
+    if(measure(test,fontPx)<=maxW){ cur=test; }
+    else { lines.push(cur); cur=words[i]; }
+  }
+  lines.push(cur);
+  return lines;
+}
+
+/* ---------------- preview & print (iOS-friendly) ---------------- */
+function buildPreview(){
+  const off = kids.filter(k=>Math.abs(k.tasks.reduce((a,t)=>a+(parseFloat(t.value)||0),0)-(parseFloat(k.total)||0))>0.005);
+  if(off.length){
+    const names = off.map(k=>(k.name||"A child")+" — tasks total $"+k.tasks.reduce((a,t)=>a+(parseFloat(t.value)||0),0).toFixed(2)+" not $"+k.total).join("\n");
+    if(!confirm("Heads up — these don't add up yet:\n\n"+names+"\n\nShow the chart anyway?")) return;
+  }
+  if(!kids.length || kids.every(k=>k.tasks.length===0)){
+    alert("Add at least one task first, then tap Preview again.");
+    return;
+  }
+  const pv=document.getElementById('preview');
+  const pages=document.getElementById('previewPages');
+  pages.innerHTML = kids.map(k=>`<div class="pvpage">${chartSVG(k)}</div>`).join("");
+  pv.style.display='flex';
+  document.body.style.overflow='hidden';
+  pv.scrollTop=0;
+}
+function closePreview(){
+  document.getElementById('preview').style.display='none';
+  document.body.style.overflow='';
+}
+document.getElementById('printBtn').addEventListener('click', buildPreview);
+document.getElementById('pvClose').addEventListener('click', closePreview);
+document.getElementById('pvPrint').addEventListener('click', ()=>{ fitForPrint(); setTimeout(()=>window.print(), 50); });
+
+</script>
+
+<script>render();</script>
+</body>
+</html>
