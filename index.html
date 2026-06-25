@@ -184,7 +184,7 @@ function fitForPrint(){
 
 <script>
 /* ---------------- data model ---------------- */
-const DAYS = ["MON","TUE","WED","THU","FRI","SAT","SUN"];   // index 0..6
+const DAYS = ["SAT","SUN","MON","TUE","WED","THU","FRI"];   // payday (Fri) is last
 const ICONS = ["paw","egg","sock","vacuum","bed","dish","cup","chute","star"];
 const COLORS = [
   ["Red","#c0392b"],["Blue","#2f6fb0"],["Green","#2e9e4f"],
@@ -287,7 +287,7 @@ function render(){
 
     kid.tasks.forEach((t, ti)=>{
       const tr = document.createElement('tr');
-      const DAYLTR = ["M","T","W","T","F","Sa","Su"];
+      const DAYLTR = ["Sa","Su","M","T","W","T","F"];
       const dayBtns = DAYS.map((d,di)=>`<button data-d="${di}" class="${t.days.includes(di)?'on':''}">${DAYLTR[di]}</button>`).join('');
       tr.innerHTML = `
         <td><input type="text" class="tname" value="${escapeAttr(t.name)}" placeholder="Task name"></td>
@@ -322,7 +322,7 @@ function render(){
     foot.innerHTML = `<button class="btn ghost addTask">+ Add task</button>
       <span class="laundry-note">Tip: give the higher-effort jobs a bigger share.</span>`;
     foot.querySelector('.addTask').addEventListener('click', ()=>{
-      kid.tasks.push({name:"New task", value:0.5, days:[4]});
+      kid.tasks.push({name:"New task", value:0.5, days:[6]});
       render();
     });
     card.appendChild(foot);
@@ -336,7 +336,7 @@ function escapeAttr(s){ return (s||"").replace(/&/g,'&amp;').replace(/"/g,'&quot
 
 document.getElementById('addKid').addEventListener('click', ()=>{
   kids.push({name:"New child", short:"Kid", total:6, theme:COLORS[kids.length%COLORS.length][1],
-    tasks:[{name:"New task", value:6, days:[4]}]});
+    tasks:[{name:"New task", value:6, days:[6]}]});
   render();
 });
 document.getElementById('resetBtn').addEventListener('click', ()=>{
@@ -396,12 +396,13 @@ function chartSVG(kid){
   for(let i=0;i<6;i++) s+=`<path d="${starPath(m+352+i*29,22,7)}" fill="#fff"/>`;
   s+=`<text x="${W-m}" y="26" fill="#fff" font-size="12" font-weight="700" text-anchor="end">Full Friday Payout: $${(parseFloat(kid.total)||0).toFixed(2)}</text>`;
   s+=`<text x="${W-m}" y="44" fill="#fff" font-size="9" font-style="italic" text-anchor="end">Week of: ______________  |  Paid Friday</text>`;
-  // progress track
-  const pty=78;
+  // progress track: one star above each day column
+  const pty=80;
   s+=`<text x="${m}" y="${pty+3}" font-size="9" font-weight="700" fill="#333">MY WEEK:</text>`;
-  const tx0=m+60, tsp=(W-m-tx0)/10;
-  for(let i=0;i<10;i++) s+=`<path d="${starPath(tx0+tsp*(i+0.5),pty,6)}" fill="#fff" stroke="${theme}" stroke-width="1.1"/>`;
-  s+=`<text x="${W-m}" y="${pty-9}" font-size="7.5" font-style="italic" fill="${theme}" text-anchor="end">color a star each day you finish all your jobs!</text>`;
+  for(let i=0;i<nDays;i++){
+    s+=`<path d="${starPath(xDays+dayW*(i+0.5), pty, 9)}" fill="#fff" stroke="${theme}" stroke-width="1.3"/>`;
+  }
+  s+=`<text x="${xDays}" y="${pty-12}" font-size="7.5" font-style="italic" fill="${theme}">color a star each day you finish all your jobs!</text>`;
   // header row
   const top=H-500, hy=top-2;
   s+=`<text x="${xTask+3}" y="${hy+4}" font-size="9" font-weight="700" fill="#333">TASK</text>`;
