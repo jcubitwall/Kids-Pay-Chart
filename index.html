@@ -194,7 +194,7 @@ const COLORS = [
 
 function exampleData(){
   return [
-    {name:"", short:"", total:5, theme:"#2f6fb0", tasks:[]},
+    {name:"", short:"", total:5, theme:"#2f6fb0", tithe:10, savings:20, tasks:[]},
   ];
 }
 
@@ -251,6 +251,8 @@ function render(){
       <div class="field">Short <input class="short" value="${escapeAttr(kid.short)}" maxlength="5"></div>
       <div class="field">Weekly total $ <input class="total" value="${kid.total}" inputmode="decimal"></div>
       <span class="total-state ${matches?'ok':'off'}">${matches?'adds up ✓':'tasks = $'+sum.toFixed(2)}</span>
+      <div class="field">Tithe <input class="tithe" value="${kid.tithe ?? 0}" inputmode="decimal">%</div>
+      <div class="field">Savings <input class="savings" value="${kid.savings ?? 0}" inputmode="decimal">%</div>
       <span style="flex:1"></span>
       <button class="btn danger removeKid">Remove child</button>
     `;
@@ -271,6 +273,10 @@ function render(){
     head.querySelector('.short').addEventListener('input', e=>{ kid.short=e.target.value; saveState(); });
     head.querySelector('.total').addEventListener('input', e=>{ kid.total=e.target.value; saveState(); });
     head.querySelector('.total').addEventListener('blur', render);
+    head.querySelector('.tithe').addEventListener('input', e=>{ kid.tithe=e.target.value; saveState(); });
+    head.querySelector('.tithe').addEventListener('blur', render);
+    head.querySelector('.savings').addEventListener('input', e=>{ kid.savings=e.target.value; saveState(); });
+    head.querySelector('.savings').addEventListener('blur', render);
     head.querySelector('.removeKid').addEventListener('click', ()=>{
       if(kids.length<=1){ alert("Keep at least one child."); return; }
       if(confirm(`Remove ${kid.name}?`)){ kids.splice(ki,1); render(); }
@@ -335,7 +341,7 @@ function render(){
 function escapeAttr(s){ return (s||"").replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
 
 document.getElementById('addKid').addEventListener('click', ()=>{
-  kids.push({name:"New child", short:"Kid", total:6, theme:COLORS[kids.length%COLORS.length][1],
+  kids.push({name:"New child", short:"Kid", total:6, theme:COLORS[kids.length%COLORS.length][1], tithe:10, savings:20,
     tasks:[{name:"New task", value:6, days:[6]}]});
   render();
 });
@@ -455,8 +461,28 @@ function chartSVG(kid){
   const ty=y+20;
   s+=`<text x="${xDays-10}" y="${ty}" font-size="13" font-weight="700" fill="${theme}" text-anchor="end">THIS WEEK'S PAY:</text>`;
   s+=`<text x="${xDays}" y="${ty}" font-size="13" font-weight="700" fill="${theme}">$ ____________</text>`;
+  // tithe / savings / take-home breakdown (based on full weekly payout)
+  const tot=parseFloat(kid.total)||0;
+  const tPct=parseFloat(kid.tithe)||0, sPct=parseFloat(kid.savings)||0;
+  let bottomY=ty;
+  if(tPct>0 || sPct>0){
+    const tAmt=tot*tPct/100, sAmt=tot*sPct/100, take=tot-tAmt-sAmt;
+    const by=ty+16;
+    let bx=m+4;
+    s+=`<text x="${bx}" y="${by}" font-size="8.5" font-style="italic" fill="#555">Full payout splits into:</text>`;
+    bx+=measure("Full payout splits into:",8.5)+12;
+    const seg=(label,val,col)=>{
+      const txt=`${label} = $${val.toFixed(2)}`;
+      s+=`<text x="${bx}" y="${by}" font-size="9" font-weight="700" fill="${col}">${txt}</text>`;
+      bx+=measure(txt,9)+14;
+    };
+    if(tPct>0) seg(`Tithe ${tPct}%`, tAmt, "#7d4fb0");
+    if(sPct>0) seg(`Savings ${sPct}%`, sAmt, "#179c9c");
+    seg("Take-home", take, "#333333");
+    bottomY=by;
+  }
   // footer
-  const fy=ty+22;
+  const fy=bottomY+22;
   s+=`<rect x="${m}" y="${fy-12}" width="${W-2*m}" height="29" rx="4" fill="${theme}"/>`;
   s+=`<text x="${m+8}" y="${fy+1}" font-size="8.5" fill="#fff">Color a STAR + check the Parent box each day a job is done.  Parent circles a face:  smile = full pay  |  neutral = half pay  |  frown = no pay.</text>`;
   s+=`<text x="${m+8}" y="${fy+12}" font-size="8" font-style="italic" fill="#fff">Greyed boxes = no job that day.   Tap the day letters in the editor to set which days each job runs.</text>`;
